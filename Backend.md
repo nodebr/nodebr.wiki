@@ -36,8 +36,6 @@ Toda funcionalidade que apresentar um arquivo `routes.js` terá sua rota incluí
 Imagine que você necessitasse criar uma rota `GET /hello-world`. para isso seria necessário apenas criar o arquivo `resources/hello-world/routes.js` com o seguinte conteúdo:
 
 ```javascript
-'use strict'
-
 const router = require('express').Router()
 const handlers = require('./handlers')
 
@@ -53,8 +51,6 @@ module.exports = router
 Os handlers são os arquivos mais fáceis de entender pois representam um grupo de controladores para uma determinada funcionalidade. Se quisermos implementar o handler `findAll` para o exemplo acima basta criar o arquivo `resources/hello-world/handlers.js` com o seguinte conteúdo:
 
 ```javascript
-'use strict'
-
 exports.findAll = (req, res) => {
   // Deste ponto em diante é simplemente Express
   res.status(422).send({ error: true })
@@ -66,8 +62,6 @@ exports.findAll = (req, res) => {
 Toda rota que irá receber dados externos necessita de validação. Utilizando o mesmo exemplo acima podemos imaginar a necessidade de uma rota que receba `nome` e `sobrenome`, para isso basta declarar um schema de validação utilizando o módulo Joi dentro do arquivo `resources/hello-world/schemas.js`. Nosso arquivo ficaria assim:
 
 ```javascript
-'use strict'
-
 const Joi = require('joi')
 
 exports.create = Joi.object({
@@ -79,8 +73,6 @@ exports.create = Joi.object({
 Com a definição do schema pronta, basta criar uma rota para utilizar este schema. Para utilizar o Joi como middleware para o Express utilizamos uma pequena ferramenta dentro de nossas lib: [lib/validator.js](https://github.com/nodebr/nodebr/tree/backend/lib/validator.js). Com esta lib fica muito fácil de utilizar nosso schema com nossa rota:
 
 ```javascript
-'use strict'
-
 const bodyParser = require('body-parser')
 
 const router = require('express').Router()
@@ -102,6 +94,19 @@ Outro aspecto positivo de utilizar esta lib para validação é que a mesma cuid
 
 Aconselhamos que você leia a [documentação do Joi](https://github.com/hapijs/joi/blob/v9.2.0/API.md) para aprender mais como utilizar esta biblioteca.
 
+### Sessões
+
+As sessões dependem da biblioteca `lib/session.js`, basta incorporar ela em sua rota para proteger um handler. Abaixo está um exemplo de uma rota que requer autenticação.
+
+```javascript
+...
+const session = require('../../lib/session')
+
+router.get('/protegido', session(), handlers.protegido)
+```
+
+Agora o handler `protegido` terá acesso ao ID do usuário que está logado a partir do object `req.session.user_id`. Você não precisa se preocupar em verificar se o usuário tem uma sessão ou não pois a lib `session` automaticamente interrompe a sessão caso alguém esteja tentando acessar um endpoint protegido sem estar logado.
+
 ### Migrações
 
 Toda e qualquer alteração no banco de dados necessita de uma migração. Imagine um cenário onde seria necessário adicionar a coluna `email` na tabela `usuarios`. O primeiro passo para criar esta migração será rodar o comando `npm run knex -- migrate:make adicionar_coluna_email`. Como você pode perceber o último parâmetro é o nome da sua migração. Este comando irá gerar um arquivo e mostrar no seu terminal o caminho para o arquivo gerado.
@@ -118,8 +123,6 @@ Created Migration: ./lib/db/migrations/20161115012233_adicionar_coluna_email.js
 Com este arquivo criado basta modifica-lo para refletir as mudanças que desejamos no nosso banco de dados. Neste exemplo o arquivo ficaria assim:
 
 ```javascript
-'use strict'
-
 // A função up serve como instrução mara migrar o banco de dados
 exports.up = knex => knex.schemas.table('usuarios', table => {
   table.string('email').notNull()
@@ -142,8 +145,6 @@ Recomendamos que você leia a [documentação do knex](http://knexjs.org/) para 
 Toda a interação com o banco de dados na lógica da aplicação é realizada através de modelos. Para criar um modelo basta criar um arquivo `model.js` na pasta da funcionalidade específica. Podemos imaginar que queremos criar o modelo para a tabela `usuarios`, para isto seria necessário criar o arquivo `resources/usuarios/model.js` com o seguinte conteúdo:
 
 ```
-'use strict'
-
 module.exports = bookshelf => bookshelf.model('Usuario', {
   tableName: 'usuarios'
 })
@@ -152,8 +153,6 @@ module.exports = bookshelf => bookshelf.model('Usuario', {
 Após isso nossa biblioteca `lib/db` se encarregará de carregar o seu modelo automaticamente quando necessário. Para utilizar o seu modelo recém criado basta realizar o require da `lib/db` em qualquer parte do projeto:
 
 ```javascript
-'use strict'
-
 const db = require('../../lib/db')
 const Usuario = db.model('Usuario') // Assim carregamos o modelo que desejamos utilizar
 
